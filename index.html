@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Tank jangi - WASD boshqaruvi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a472a, #0d2818);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #ffd700;
+            font-size: 42px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+        }
+
+        /* Tank o'yini konteyneri */
+        .game-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+
+        canvas {
+            background: #2d5a2c;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            cursor: none;
+            border: 3px solid #ffd700;
+        }
+
+        /* Boshqaruv paneli */
+        .controls-panel {
+            background: rgba(0,0,0,0.8);
+            border-radius: 20px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: center;
+            color: white;
+        }
+
+        .controls-title {
+            font-size: 24px;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        .keys {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .key-group {
+            background: #333;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 5px;
+        }
+
+        .key {
+            display: inline-block;
+            background: #555;
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+            padding: 10px 20px;
+            margin: 5px;
+            font-size: 20px;
+            font-weight: bold;
+            font-family: monospace;
+            color: #ffd700;
+            min-width: 60px;
+        }
+
+        .info {
+            margin-top: 15px;
+            font-size: 18px;
+        }
+
+        .score-board {
+            background: #000;
+            display: inline-block;
+            padding: 10px 20px;
+            border-radius: 30px;
+            margin-top: 10px;
+        }
+
+        .restart-btn {
+            background: #ffd700;
+            color: #1a472a;
+            border: none;
+            padding: 10px 25px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: 0.3s;
+        }
+
+        .restart-btn:hover {
+            background: #ffaa00;
+            transform: scale(1.05);
+        }
+
+        /* Boshqa o'yinlar uchun kichik kartalar */
+        .other-games {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        .mini-card {
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            flex: 1;
+            min-width: 200px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .mini-card:hover {
+            transform: translateY(-5px);
+            background: white;
+        }
+
+        .mini-card h3 {
+            color: #1a472a;
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 800px) {
+            canvas {
+                width: 100%;
+                height: auto;
+            }
+            .key {
+                padding: 5px 12px;
+                font-size: 16px;
+                min-width: 45px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 TANK JANGI 🎮</h1>
+        
+        <div class="game-wrapper">
+            <canvas id="gameCanvas" width="800" height="500"></canvas>
+        </div>
+
+        <div class="controls-panel">
+            <div class="controls-title">🎮 BOSHQARUV TUGMALARI</div>
+            <div class="keys">
+                <div class="key-group">
+                    <span class="key">W</span> <span class="key">A</span> <span class="key">S</span> <span class="key">D</span>
+                    <div style="margin-top: 5px;">⬆️ Harakatlanish</div>
+                </div>
+                <div class="key-group">
+                    <span class="key">🖱️</span> <span class="key">Mouse</span>
+                    <div>🎯 O'q otish (sichqoncha bilan nishonga oling)</div>
+                </div>
+                <div class="key-group">
+                    <span class="key">R</span>
+                    <div>🔄 O'yinni qayta boshlash</div>
+                </div>
+            </div>
+            <div class="info">
+                <div class="score-board">
+                    💥 O'ldirilganlar: <span id="killCount">0</span>
+                </div>
+                <div>
+                    🎯 Qizil kvadratlar - dushman tanklari! Ularni otib yo'q qiling.
+                </div>
+            </div>
+            <button class="restart-btn" onclick="restartGame()">🔄 O'yinni qayta boshlash</button>
+        </div>
+
+        <div class="other-games">
+            <div class="mini-card" onclick="location.reload()">
+                <h3>✊ Tosh Qaychi Qog'oz</h3>
+                <p>Yuqoridagi o'yinga qaytish</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Tank o'lchamlari
+        const TANK_SIZE = 35;
+        
+        // Tank obyekti
+        let tank = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            angle: 0,
+            width: TANK_SIZE,
+            height: TANK_SIZE
+        };
+        
+        // Dushmanlar massivi
+        let enemies = [];
+        
+        // O'qlar massivi
+        let bullets = [];
+        
+        // Hisoblagich
+        let kills = 0;
+        
+        // Harakat tugmalari holati
+        const keys = {
+            w: false,
+            s: false,
+            a: false,
+            d: false
+        };
+        
+        // O'q otish tezligi (cheklash)
+        let canShoot = true;
+        const SHOOT_DELAY = 300; // ms
+        
+        // Dushman yaratish intervali
+        let enemySpawnInterval;
+        
+        // Harakat tezligi
+        const MOVE_SPEED = 4;
+        
+        // Dushman sinfi
+        class Enemy {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = TANK_SIZE;
+                this.height = TANK_SIZE;
+                this.angle = 0;
+            }
+            
+            draw() {
+                ctx.save();
+                ctx.translate(this.x + this.width/2, this.y + this.height/2);
+                ctx.rotate(this.angle);
+                ctx.fillStyle = '#cc0000';
+                ctx.fillRect(-this.width/2, -this.height/2, this.width, this.height);
+                // Tank quroli
+                ctx.fillStyle = '#8b0000';
+                ctx.fillRect(-5, -this.height/2 - 8, 10, 15);
+                // Toshbaqa izi
+                ctx.fillStyle = '#990000';
+                ctx.fillRect(-this.width/2 + 5, this.height/2 - 5, 8, 8);
+                ctx.fillRect(this.width/2 - 13, this.height/2 - 5, 8, 8);
+                ctx.restore();
+            }
+            
+            update(playerX, playerY) {
+                // Dushman tankini o'yinchiga qarab harakatlantirish
+                const dx = playerX - this.x;
+                const dy = playerY - this.y;
+                const distance = Math.hypot(dx, dy);
+                if (distance > 0) {
+                    const move = 1.5;
+                    this.x += (dx / distance) * move;
+                    this.y += (dy / distance) * move;
+                    this.angle = Math.atan2(dy, dx);
+                }
+                
+                // Chegaralarni tekshirish
+                this.x = Math.max(0, Math.min(canvas.width - this.width, this.x));
+                this.y = Math.max(0, Math.min(canvas.height - this.height, this.y));
+            }
+        }
+        
+        // O'q sinfi
+        class Bullet {
+            constructor(x, y, angle) {
+                this.x = x;
+                this.y = y;
+                this.angle = angle;
+                this.radius = 5;
+                this.speed = 8;
+                this.life = true;
+            }
+            
+            update() {
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+                
+                // Chegarani tekshirish
+                if (this.x < 0 || this.x > canvas.width || this.y < 0 || this.y > canvas.height) {
+                    this.life = false;
+                }
+            }
+            
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffff00';
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius - 2, 0, Math.PI * 2);
+                ctx.fillStyle = '#ffaa00';
+                ctx.fill();
+            }
+        }
+        
+        // Dushman yaratish
+        function spawnEnemy() {
+            let side = Math.floor(Math.random() * 4);
+            let x, y;
+            const padding = 50;
+            
+            switch(side) {
+                case 0: // tepa
+                    x = Math.random() * canvas.width;
+                    y = -padding;
+                    break;
+                case 1: // o'ng
+                    x = canvas.width + padding;
+                    y = Math.random() * canvas.height;
+                    break;
+                case 2: // past
+                    x = Math.random() * canvas.width;
+                    y = canvas.height + padding;
+                    break;
+                default: // chap
+                    x = -padding;
+                    y = Math.random() * canvas.height;
+                    break;
+            }
+            
+            // Chegaralarni sozlash
+            x = Math.max(0, Math.min(canvas.width - TANK_SIZE, x));
+            y = Math.max(0, Math.min(canvas.height - TANK_SIZE, y));
+            
+            enemies.push(new Enemy(x, y));
+        }
+        
+        // O'q otish
+        function shoot() {
+            if (!canShoot) return;
+            
+            const centerX = tank.x + TANK_SIZE/2;
+            const centerY = tank.y + TANK_SIZE/2;
+            bullets.push(new Bullet(centerX, centerY, tank.angle));
+            
+            canShoot = false;
+            setTimeout(() => {
+                canShoot = true;
+            }, SHOOT_DELAY);
+        }
+        
+        // Tankni chizish
+        function drawTank() {
+            ctx.save();
+            ctx.translate(tank.x + TANK_SIZE/2, tank.y + TANK_SIZE/2);
+            ctx.rotate(tank.angle);
+            
+            // Tank korpusi
+            ctx.fillStyle = '#2e8b57';
+            ctx.fillRect(-TANK_SIZE/2, -TANK_SIZE/2, TANK_SIZE, TANK_SIZE);
+            
+            // Toshbaqa izlari
+            ctx.fillStyle = '#1e6b3a';
+            ctx.fillRect(-TANK_SIZE/2 + 5, TANK_SIZE/2 - 8, 8, 8);
+            ctx.fillRect(TANK_SIZE/2 - 13, TANK_SIZE/2 - 8, 8, 8);
+            ctx.fillRect(-TANK_SIZE/2 + 5, -TANK_SIZE/2, 8, 8);
+            ctx.fillRect(TANK_SIZE/2 - 13, -TANK_SIZE/2, 8, 8);
+            
+            // Qurol
+            ctx.fillStyle = '#3cb371';
+            ctx.fillRect(-5, -TANK_SIZE/2 - 10, 10, 20);
+            
+            // Minora
+            ctx.fillStyle = '#228b22';
+            ctx.beginPath();
+            ctx.arc(0, 0, TANK_SIZE/2.5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // To'qnashuvni tekshirish
+        function checkCollisions() {
+            // O'q va dushman to'qnashuvi
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const bullet = bullets[i];
+                    const enemy = enemies[j];
+                    
+                    if (bullet.x > enemy.x && bullet.x < enemy.x + enemy.width &&
+                        bullet.y > enemy.y && bullet.y < enemy.y + enemy.height) {
+                        bullets.splice(i, 1);
+                        enemies.splice(j, 1);
+                        kills++;
+                        document.getElementById('killCount').innerText = kills;
+                        break;
+                    }
+                }
+            }
+            
+            // Dushman va tank to'qnashuvi (o'yin tugaydi)
+            for (let i = 0; i < enemies.length; i++) {
+                const enemy = enemies[i];
+                if (tank.x < enemy.x + enemy.width &&
+                    tank.x + tank.width > enemy.x &&
+                    tank.y < enemy.y + enemy.height &&
+                    tank.y + tank.height > enemy.y) {
+                    alert(`O'yin tugadi! Siz ${kills} ta dushman yo'q qildingiz.`);
+                    restartGame();
+                    return;
+                }
+            }
+        }
+        
+        // O'yinni qayta boshlash
+        function restartGame() {
+            kills = 0;
+            document.getElementById('killCount').innerText = kills;
+            enemies = [];
+            bullets = [];
+            tank.x = canvas.width / 2;
+            tank.y = canvas.height / 2;
+            tank.angle = 0;
+            
+            // Bir nechta dushman yaratish
+            for (let i = 0; i < 5; i++) {
+                spawnEnemy();
+            }
+        }
+        
+        // Sichqoncha bilan nishonga olish
+        function updateTankAngle(mouseX, mouseY) {
+            const centerX = tank.x + TANK_SIZE/2;
+            const centerY = tank.y + TANK_SIZE/2;
+            tank.angle = Math.atan2(mouseY - centerY, mouseX - centerX);
+        }
+        
+        // Tank harakati
+        function updateMovement() {
+            let moveX = 0, moveY = 0;
+            if (keys.w) moveY -= MOVE_SPEED;
+            if (keys.s) moveY += MOVE_SPEED;
+            if (keys.a) moveX -= MOVE_SPEED;
+            if (keys.d) moveX += MOVE_SPEED;
+            
+            if (moveX !== 0 || moveY !== 0) {
+                const angle = Math.atan2(moveY, moveX);
+                tank.x += Math.cos(angle) * MOVE_SPEED;
+                tank.y += Math.sin(angle) * MOVE_SPEED;
+            }
+            
+            // Chegaralarni tekshirish
+            tank.x = Math.max(0, Math.min(canvas.width - tank.width, tank.x));
+            tank.y = Math.max(0, Math.min(canvas.height - tank.height, tank.y));
+        }
+        
+        // O'yin tsikli
+        function update() {
+            updateMovement();
+            
+            // Dushmanlarni yangilash
+            for (let enemy of enemies) {
+                enemy.update(tank.x + TANK_SIZE/2, tank.y + TANK_SIZE/2);
+            }
+            
+            // O'qlarni yangilash
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                bullets[i].update();
+                if (!bullets[i].life) {
+                    bullets.splice(i, 1);
+                }
+            }
+            
+            checkCollisions();
+        }
+        
+        function draw() {
+            // Fond
+            ctx.fillStyle = '#2d5a2c';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Grid chiziqlar (maydon effekti)
+            ctx.strokeStyle = '#3a6b38';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // Dushmanlar
+            for (let enemy of enemies) {
+                enemy.draw();
+            }
+            
+            // Tank
+            drawTank();
+            
+            // O'qlar
+            for (let bullet of bullets) {
+                bullet.draw();
+            }
+            
+            // Nishon chizig'i (sichqoncha yo'nalishi)
+            const centerX = tank.x + TANK_SIZE/2;
+            const centerY = tank.y + TANK_SIZE/2;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(centerX + Math.cos(tank.angle) * 40, centerY + Math.sin(tank.angle) * 40);
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+        
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // ============ Tugma boshqaruvi ============
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'w') keys.w = true;
+            if (key === 's') keys.s = true;
+            if (key === 'a') keys.a = true;
+            if (key === 'd') keys.d = true;
+            if (key === 'r') restartGame();
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'w') keys.w = false;
+            if (key === 's') keys.s = false;
+            if (key === 'a') keys.a = false;
+            if (key === 'd') keys.d = false;
+        });
+        
+        // Sichqoncha harakati - tank aylanishi
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const mouseX = (e.clientX - rect.left) * scaleX;
+            const mouseY = (e.clientY - rect.top) * scaleY;
+            updateTankAngle(mouseX, mouseY);
+        });
+        
+        // O'q otish
+        canvas.addEventListener('click', (e) => {
+            shoot();
+        });
+        
+        // O'yinni boshlash
+        restartGame();
+        
+        // Dushmanlarni avtomatik yaratish
+        setInterval(() => {
+            if (enemies.length < 8) {
+                spawnEnemy();
+            }
+        }, 3000);
+        
+        gameLoop();
+    </script>
+</body>
+</html>
